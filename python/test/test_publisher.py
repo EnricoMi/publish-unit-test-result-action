@@ -1023,10 +1023,10 @@ class TestPublisher(unittest.TestCase):
             Publisher.publish_comment(publisher, 'title', stats, pr, 'url', cases)
 
         self.assertEqual(
-            ['get_test_lists_from_check_run', 'require_comment'],
+            ['get_test_lists_from_check_run', 'get_latest_comment', 'get_stats_from_summary_md', 'require_comment'],
             [mock_call[0] for mock_call in publisher.mock_calls]
         )
-        publisher.get_latest_comment.assert_not_called()
+        publisher.get_latest_comment.assert_called_once_with(pr)
         publisher.reuse_comment.assert_not_called()
         pr.create_issue_comment.assert_called_once_with('## title\nbody')
 
