@@ -61,6 +61,7 @@ class Settings:
     check_name: str
     comment_title: str
     comment_mode: str
+    comment_edit: bool
     check_run: bool
     job_summary: bool
     compare_earlier: bool
@@ -594,8 +595,8 @@ class Publisher:
         summary = get_long_summary_with_digest_md(stats_with_delta, stats, details_url, test_changes, self._settings.test_changes_limit)
         body = f'## {title}\n{summary}'
 
-        # only create new comment none exists already
-        if latest_comment is None:
+        # only create new comment if none exists already or comment editing is disabled
+        if latest_comment is None or not self._settings.comment_edit:
             comment = pull_request.create_issue_comment(body)
             logger.info(f'Created comment for pull request #{pull_request.number}: {comment.html_url}')
         else:
