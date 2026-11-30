@@ -110,6 +110,9 @@ inputs:
   job_summary:
     type: boolean
 
+  job_summary_all_tests:
+    type: boolean
+
   compare_to_earlier_commit:
     type: boolean
 

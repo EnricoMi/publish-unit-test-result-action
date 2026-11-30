@@ -5,7 +5,7 @@ from collections import defaultdict
 import mock
 
 from publish import Annotation, UnitTestSuite, UnitTestRunResults, UnitTestRunDeltaResults, CaseMessages, \
-    get_json_path, get_error_annotation, get_digest_from_stats, \
+    get_json_path, get_error_annotation, get_digest_from_stats, get_test_results_list_md, \
     all_tests_label_md, skipped_tests_label_md, failed_tests_label_md, passed_tests_label_md, test_errors_label_md, \
     duration_label_md, SomeTestChanges, abbreviate, abbreviate_bytes, get_test_name, get_formatted_digits, digit_space, \
     get_magnitude, get_delta, as_short_commit, as_delta, as_stat_number, as_stat_duration, get_stats_from_digest, \
@@ -1892,6 +1892,37 @@ class PublishTest(unittest.TestCase):
                 self.maxDiff = None
                 actual = get_suite_annotations(suites, with_suite_out_logs=with_out_logs, with_suite_err_logs=with_err_logs)
                 self.assertEqual(expected, actual)
+
+    def test_get_test_results_list_md(self):
+        def case(result):
+            return UnitTestCase(result_file='result-file', test_file='file', line=1, class_name='class', test_name='test', result=result, message=None, content=None, stdout=None, stderr=None, time=1.0)
+
+        results = create_unit_test_case_results({
+            (None, 'class', 'test <b>'): {'success': [case('success')]},
+            (None, 'class', 'flaky'): {'success': [case('success')], 'failure': [case('failure')]},
+            (None, 'class', 'skipped'): {'skipped': [case('skipped')]},
+            ('file', 'class', 'broken'): {'error': [case('error')]},
+        })
+
+        self.assertEqual('', get_test_results_list_md(create_unit_test_case_results()))
+        self.assertEqual('<details>\n'
+                         '<summary>All 4 tests</summary>\n'
+                         '\n'
+                         '<pre>\n'
+                         f'{failed_tests_label_md} class ‑ flaky\n'
+                         f'{skipped_tests_label_md} class ‑ skipped\n'
+                         f'{passed_tests_label_md} class ‑ test &lt;b&gt;\n'
+                         f'{test_errors_label_md} file ‑ class ‑ broken\n'
+                         '</pre>\n'
+                         '</details>\n', get_test_results_list_md(results))
+
+        truncated = get_test_results_list_md(results, max_bytes=40)
+        self.assertIn(f'{failed_tests_label_md} class ‑ flaky\n', truncated)
+        self.assertIn('… 3 more tests not shown\n', truncated)
+        self.assertNotIn('broken', truncated)
+
+        del results[(None, 'class', 'flaky')], results[(None, 'class', 'skipped')], results[('file', 'class', 'broken')]
+        self.assertIn('<summary>The only test</summary>', get_test_results_list_md(results))
 
     def test_get_all_tests_list_annotation(self):
         results = create_unit_test_case_results({

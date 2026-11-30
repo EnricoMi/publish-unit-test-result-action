@@ -266,6 +266,8 @@ In presence of failures or errors, the job summary links to the respective [chec
 
 Job summaries can be disabled with `job_summary: false`.
 
+With `job_summary_all_tests: true`, the job summary additionally lists all tests with their result in a collapsed section. This is disabled by default as the list can become very large. Very long lists are truncated to stay within the size limit of job summaries.
+
 ### GitHub Actions check summary of a commit
 
 Test results are published in the GitHub Actions check summary of the respective commit:
@@ -342,6 +344,7 @@ The list of most notable options:
 |`test_file_prefix`|`none`|Paths in the test result files should be relative to the git repository for annotations to work best. This prefix is added to (if starting with "+"), or remove from (if starting with "-") test file paths. Examples: "+src/" or "-/opt/actions-runner".|
 |`check_run`|`true`|Set to `true`, the results are published as a check run, but it may not be associated with the workflow that ran this action.|
 |`job_summary`|`true`|Set to `true`, the results are published as part of the [job summary page](https://github.blog/2022-05-09-supercharging-github-actions-with-job-summaries/) of the workflow run.|
+|`job_summary_all_tests`|`false`|Set to `true`, the job summary lists all tests with their result. This can make the job summary very large.|
 |`compare_to_earlier_commit`|`true`|Test results are compared to results of earlier commits to show changes:<br/>`false` - disable comparison, `true` - compare across commits.'|
 |`test_changes_limit`|`10`|Limits the number of removed or skipped tests reported on pull request comments. This report can be disabled with a value of `0`.|
 |`report_individual_runs`|`false`|Individual runs of the same test may see different failures. Reports all individual failures when set `true`, and the first failure only otherwise.|

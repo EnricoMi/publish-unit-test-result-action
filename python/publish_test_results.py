@@ -490,6 +490,7 @@ def get_settings(options: dict, gha: GithubAction) -> Settings:
         comment_mode=comment_mode,
         check_run=check_run,
         job_summary=job_summary,
+        job_summary_all_tests=get_bool_var('JOB_SUMMARY_ALL_TESTS', options, default=False),
         compare_earlier=get_bool_var('COMPARE_TO_EARLIER_COMMIT', options, default=True),
         pull_request_build=get_var('PULL_REQUEST_BUILD', options) or 'merge',
         test_changes_limit=int(test_changes_limit),

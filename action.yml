@@ -96,6 +96,10 @@ inputs:
     description: 'Set to "true", the results are published as part of the job summary page of the workflow run.'
     default: 'true'
     required: false
+  job_summary_all_tests:
+    description: 'Set to "true", the job summary lists all tests with their result. This can make the job summary very large, so it is disabled by default.'
+    default: 'false'
+    required: false
   compare_to_earlier_commit:
     description: 'Test results are compared to results of earlier commits to highlight changes: "false" - disable comparison, "true" - compare across commits.'
     default: 'true'
