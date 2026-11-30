@@ -1,5 +1,6 @@
 import base64
 import gzip
+import html
 import json
 import logging
 import re
@@ -8,7 +9,7 @@ from dataclasses import dataclass
 from typing import List, Any, Union, Optional, Tuple, Mapping, Iterator, Set, Iterable, Dict
 
 from publish.unittestresults import Numeric, UnitTestSuite, UnitTestCaseResults, UnitTestRunResults, \
-    UnitTestRunDeltaResults, UnitTestRunResultsOrDeltaResults, ParseError
+    UnitTestRunDeltaResults, UnitTestRunResultsOrDeltaResults, ParseError, aggregate_states
 
 # keep the version in sync with action.yml and docker/action.yml
 __version__ = 'v2.26.0'
@@ -924,6 +925,37 @@ def get_all_tests_list(cases: UnitTestCaseResults) -> List[str]:
         return []
     return [get_test_name(file_name, class_name, test_name)
             for (file_name, class_name, test_name) in cases.keys()]
+
+
+def get_test_results_list_md(cases: UnitTestCaseResults, max_bytes: int = 512 * 1024) -> str:
+    if not cases:
+        return ''
+
+    labels = {
+        'success': passed_tests_label_md,
+        'skipped': skipped_tests_label_md,
+        'failure': failed_tests_label_md,
+        'error': test_errors_label_md,
+    }
+    tests = sorted((restrict_unicode(get_test_name(file_name, class_name, test_name)),
+                    aggregate_states(set(states.keys())))
+                   for (file_name, class_name, test_name), states in cases.items())
+
+    lines = []
+    size = 0
+    for name, state in tests:
+        line = f'{labels[state]} {html.escape(name, quote=False)}'
+        size += len(line.encode('utf-8')) + 1
+        if size > max_bytes:
+            break
+        lines.append(line)
+
+    omitted = len(tests) - len(lines)
+    if omitted:
+        lines.append(f'… {omitted} more {"test" if omitted == 1 else "tests"} not shown')
+
+    title = f'All {len(tests)} tests' if len(tests) != 1 else 'The only test'
+    return f'<details>\n<summary>{title}</summary>\n\n<pre>\n' + '\n'.join(lines) + '\n</pre>\n</details>\n'
 
 
 def get_skipped_tests_list(cases: UnitTestCaseResults) -> List[str]:

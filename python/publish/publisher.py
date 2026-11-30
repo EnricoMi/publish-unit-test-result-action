@@ -21,7 +21,7 @@ from publish import __version__, get_json_path, comment_mode_off, digest_prefix,
     get_stats_from_digest, digest_header, get_short_summary, get_long_summary_md, \
     get_long_summary_with_digest_md, get_error_annotations, get_case_annotations, get_suite_annotations, \
     get_all_tests_list_annotation, get_skipped_tests_list_annotation, get_all_tests_list, \
-    get_skipped_tests_list, all_tests_list, skipped_tests_list, pull_request_build_mode_merge, \
+    get_skipped_tests_list, get_test_results_list_md, all_tests_list, skipped_tests_list, pull_request_build_mode_merge, \
     Annotation, SomeTestChanges
 from publish import logger
 from publish.github_action import GithubAction
@@ -63,6 +63,7 @@ class Settings:
     comment_mode: str
     check_run: bool
     job_summary: bool
+    job_summary_all_tests: bool
     compare_earlier: bool
     pull_request_build: str
     test_changes_limit: int
@@ -502,6 +503,8 @@ class Publisher:
         details_url = data.check_url
         summary = get_long_summary_md(stats_with_delta, details_url)
         markdown = f'## {title}\n{summary}'
+        if self._settings.job_summary_all_tests and data.cases:
+            markdown += f'\n{get_test_results_list_md(data.cases)}'
         self._gha.add_to_job_summary(markdown)
         logger.info(f'Created job summary')
 

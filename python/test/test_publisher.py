@@ -81,6 +81,7 @@ class TestPublisher(unittest.TestCase):
     def create_settings(comment_mode=comment_mode_always,
                         check_run=True,
                         job_summary=True,
+                        job_summary_all_tests=False,
                         compare_earlier=True,
                         report_individual_runs=False,
                         dedup_classes_by_file_name=False,
@@ -127,6 +128,7 @@ class TestPublisher(unittest.TestCase):
             comment_mode=comment_mode,
             check_run=check_run,
             job_summary=job_summary,
+            job_summary_all_tests=job_summary_all_tests,
             compare_earlier=compare_earlier,
             pull_request_build=pull_request_build,
             test_changes_limit=test_changes_limit,
@@ -2125,6 +2127,40 @@ class TestPublisher(unittest.TestCase):
                           '\n'
                           'Results for commit commit.\u2003± Comparison against earlier commit before.\n', ), args)
         self.assertEqual({}, kwargs)
+
+    def test_publish_job_summary_with_all_tests(self):
+        settings = self.create_settings(job_summary=True, job_summary_all_tests=True)
+        gh, gha, req, repo, commit = self.create_mocks(digest=self.base_digest, check_names=[settings.check_name])
+        publisher = Publisher(settings, gh, gha)
+
+        data = PublishData(
+            title='title',
+            summary='summary',
+            summary_with_digest='summary with digest',
+            conclusion='conclusion',
+            stats=self.stats,
+            stats_with_delta=None,
+            before_stats=None,
+            annotations=[],
+            check_url='http://check-run.url',
+            cases=self.cases,
+        )
+        publisher.publish_job_summary('title', data)
+
+        (method, args, kwargs) = gha.mock_calls[0]
+        self.assertEqual('add_to_job_summary', method)
+        self.assertTrue(args[0].startswith('## title\n'))
+        self.assertTrue(args[0].endswith('Results for commit commit.\n'
+                                         '\n'
+                                         '<details>\n'
+                                         '<summary>All 3 tests</summary>\n'
+                                         '\n'
+                                         '<pre>\n'
+                                         f'{failed_tests_label_md} class ‑ test\n'
+                                         f'{test_errors_label_md} class ‑ test2\n'
+                                         f'{skipped_tests_label_md} class ‑ test3\n'
+                                         '</pre>\n'
+                                         '</details>\n'), args[0])
 
     def test_publish_comment(self):
         settings = self.create_settings(event={'pull_request': {'base': {'sha': 'commit base'}}}, event_name='pull_request')
