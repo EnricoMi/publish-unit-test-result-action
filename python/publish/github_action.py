@@ -43,7 +43,7 @@ class GithubAction:
         self._command(self._file, 'endgroup')
 
     def debug(self, message: str):
-        logger.debug(message)
+        logger.debug(self._single_line(message))
         self._command(self._file, 'debug', message)
 
     def notice(self,
@@ -54,7 +54,7 @@ class GithubAction:
                end_line: Optional[int] = None,
                column: Optional[int] = None,
                end_column: Optional[int] = None):
-        logger.info(message)
+        logger.info(self._single_line(message))
 
         params = {var: val
                   for var, val in [("title", title),
@@ -67,7 +67,7 @@ class GithubAction:
         self._command(self._file, 'notice', message, params)
 
     def warning(self, message: str, file: Optional[str] = None, line: Optional[int] = None, column: Optional[int] = None):
-        logger.warning(message)
+        logger.warning(self._single_line(message))
 
         params = {}
         if file is not None:
@@ -111,7 +111,7 @@ class GithubAction:
         if exception:
             self._exception(traceback.TracebackException.from_exception(exception))
         else:
-            logger.error(message)
+            logger.error(self._single_line(message))
 
         params = {}
         if file is not None:
@@ -127,12 +127,11 @@ class GithubAction:
 
     @staticmethod
     def _command(file: TextIOWrapper, command: str, value: str = '', params: Optional[Mapping[str, Any]] = None):
-        # take first line of value if multiline
-        value = value.split('\n', 1)[0]
+        value = GithubAction._first_line(value)
 
         if params is None:
             params = {}
-        params = ','.join([f'{key}={str(value)}'
+        params = ','.join([f'{key}={GithubAction._escape_command_property(value)}'
                            for key, value in params.items()])
         params = f' {params}' if params else ''
 
@@ -141,6 +140,18 @@ class GithubAction:
             file.write(os.linesep)
         except Exception as e:
             logging.error(f'Failed to forward command {command} to GithubActions: {e}')
+
+    @staticmethod
+    def _single_line(value: Any) -> str:
+        return str(value).replace('\r', r'\r').replace('\n', r'\n')
+
+    @staticmethod
+    def _first_line(value: Any) -> str:
+        return str(value).split('\n', 1)[0].split('\r', 1)[0]
+
+    @staticmethod
+    def _escape_command_property(value: Any) -> str:
+        return GithubAction._first_line(value).replace('%', '%25').replace(':', '%3A').replace(',', '%2C')
 
     def add_to_env(self, var: str, val: str):
         if '\n' in val:

@@ -247,6 +247,26 @@ class TestGithubAction(unittest.TestCase):
             GithubAction._command(string, 'command', 'multi\nline\nvalue')
             self.assertEqual('::command::multi' + os.linesep, string.getvalue())
 
+    def test__command_sanitizes_values_and_properties(self):
+        with io.StringIO() as string:
+            GithubAction._command(
+                string,
+                'notice',
+                '100%\r\n::error::injected',
+                {'title': 'title,:\n::warning::injected'}
+            )
+            self.assertEqual(
+                '::notice title=title%2C%3A::100%' + os.linesep,
+                string.getvalue()
+            )
+
+    def test_logs_messages_on_a_single_line(self):
+        with mock.patch('publish.github_action.logger') as logger:
+            with gh_action_command_test(self, '::notice::first') as gha:
+                gha.notice('first\n::error::injected')
+
+            logger.info.assert_called_once_with(r'first\n::error::injected')
+
     def test__append_to_file_errors(self):
         # env variable does not exist
         with mock.patch.dict(os.environ, {}, clear=True):
