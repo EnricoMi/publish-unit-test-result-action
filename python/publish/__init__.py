@@ -555,7 +555,10 @@ def get_test_changes_list_md(tests: List[str], limit: Optional[int]) -> str:
     if limit:
         tests = tests[:limit] + (['…'] if len(tests) > limit else [])
     tests = '\n'.join(tests)
-    return f'```\n{tests}\n```\n'
+    backtick_runs = re.findall(r'`+', tests)
+    fence_length = max(3, max((len(run) + 1 for run in backtick_runs), default=0))
+    fence = '`' * fence_length
+    return f'{fence}\n{tests}\n{fence}\n'
 
 
 def get_long_summary_md(stats: UnitTestRunResultsOrDeltaResults,

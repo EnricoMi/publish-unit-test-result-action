@@ -1178,6 +1178,17 @@ class PublishTest(unittest.TestCase):
         self.assertEqual('```\ntest1\ntest2\n```\n', get_test_changes_list_md(['test1', 'test2'], 3))
         self.assertEqual('```\ntest1\ntest2\ntest3\n```\n', get_test_changes_list_md(['test1', 'test2', 'test3'], 3))
         self.assertEqual('```\ntest1\ntest2\ntest3\n…\n```\n', get_test_changes_list_md(['test1', 'test2', 'test3', 'test4'], 3))
+        self.assertEqual(
+            '````\n'
+            'test\n'
+            '```\n'
+            '</details><img src="https://example.invalid/beacon">\n'
+            '````\n',
+            get_test_changes_list_md(
+                ['test\n```\n</details><img src="https://example.invalid/beacon">'],
+                3
+            )
+        )
 
     def test_get_test_changes_summary_md(self):
         changes = SomeTestChanges(
