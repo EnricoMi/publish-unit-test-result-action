@@ -215,7 +215,8 @@ def process_junit_xml_elems(trees: Iterable[ParsedJUnitFile],
               for suite in (junit if junit._tag == "testsuites" else [junit])]
 
     suite_tests = sum([suite.tests for result_file, suite in suites if suite.tests])
-    suite_skipped = sum([suite.skipped + suite.disabled for result_file, suite in suites if suite.skipped and not math.isnan(suite.skipped)])
+    suite_skipped = sum(suite.disabled + (suite.skipped if suite.skipped and not math.isnan(suite.skipped) else 0)
+                        for _, suite in suites)
     suite_failures = sum([suite.failures for result_file, suite in suites if suite.failures and not math.isnan(suite.failures)])
     suite_errors = sum([suite.errors for result_file, suite in suites if suite.errors and not math.isnan(suite.errors)])
     suite_time = int(sum([suite.time for result_file, suite in suites

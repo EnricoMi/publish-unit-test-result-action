@@ -1044,7 +1044,7 @@ class Test(unittest.TestCase):
         self.assertEqual(17, len(actual.errors))
         self.assertEqual(735, actual.suites)
         self.assertEqual(4117, actual.suite_tests)
-        self.assertEqual(214, actual.suite_skipped)
+        self.assertEqual(224, actual.suite_skipped)
         self.assertEqual(452, actual.suite_failures)
         self.assertEqual(21, actual.suite_errors)
         self.assertEqual(7959, actual.suite_time)

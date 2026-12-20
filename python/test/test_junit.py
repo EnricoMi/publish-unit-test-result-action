@@ -321,6 +321,17 @@ class TestJunit(unittest.TestCase, JUnitXmlParseTest):
         self.assertEqual("skipped", junit.cases[2].result)
         self.assertEqual("success", junit.cases[3].result)
 
+    def test_disabled_runs_count_as_skipped(self):
+        for skipped, expected in [(None, 2), ('0', 2), ('1', 3)]:
+            with self.subTest(skipped=skipped):
+                suite = etree.Element('testsuite', tests='3', disabled='2')
+                if skipped is not None:
+                    suite.set('skipped', skipped)
+                parsed = process_junit_xml_elems([('tests.xml', etree.ElementTree(suite))])
+                stats = get_stats(get_test_results(parsed.with_commit('commit'), False))
+                self.assertEqual(expected, stats.runs_skip)
+                self.assertEqual(3 - expected, stats.runs_succ)
+
     def test_process_parse_junit_xml_files_with_time_factor(self):
         result_file = str(test_files_path / 'scalatest' / 'TEST-uk.co.gresearch.spark.diff.DiffOptionsSuite.xml')
         for time_factor in [1.0, 10.0, 60.0, 0.1, 0.001]:
