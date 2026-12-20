@@ -1,6 +1,6 @@
 {
   "title": "1 errors, 19 fail, 5 skipped, 6 pass in 0s",
-  "summary": " 1 files   2 suites   0s ⏱️\n31 tests  6 ✅ 5 💤 19 ❌ 1 🔥\n31 runs  11 ✅ 0 💤 19 ❌ 1 🔥\n\nResults for commit commit s.\n",
+  "summary": "31 tests    6 ✅  0s ⏱️\n 2 suites   5 💤\n 1 files    19 ❌  1 🔥\n\nResults for commit commit s.\n",
   "conclusion": "failure",
   "stats": {
     "files": 1,
@@ -13,8 +13,8 @@
     "tests_fail": 19,
     "tests_error": 1,
     "runs": 31,
-    "runs_succ": 11,
-    "runs_skip": 0,
+    "runs_succ": 6,
+    "runs_skip": 5,
     "runs_fail": 19,
     "runs_error": 1,
     "commit": "commit sha"
@@ -232,8 +232,8 @@
       "tests_fail": "19",
       "tests_error": "1",
       "runs": "31",
-      "runs_succ": "11",
-      "runs_skip": "0",
+      "runs_succ": "6",
+      "runs_skip": "5",
       "runs_fail": "19",
       "runs_error": "1",
       "commit": "commit sha"
