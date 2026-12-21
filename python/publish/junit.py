@@ -1,6 +1,6 @@
 import math
 import os
-from collections import defaultdict
+from collections import Counter, defaultdict
 from typing import Optional, Iterable, Union, List, Dict, Callable, Tuple
 
 import junitparser
@@ -97,20 +97,60 @@ def get_content(results: Union[Element, List[Element]]) -> str:
     return content
 
 
+def count_ant_case(counts: Counter, tags) -> None:
+    counts['tests'] += 1
+    if 'error' in tags:
+        counts['errors'] += 1
+    elif 'failure' in tags:
+        counts['failures'] += 1
+    elif 'aborted' in tags or 'skipped' in tags:
+        counts['skipped'] += 1
+
+
+def set_ant_counts(suite, counts: Counter) -> None:
+    # Ant junitlauncher counts started tests only. Its aborted and skipped
+    # counters can include containers, so use the actual testcase rows.
+    if counts['tests'] or suite.get('tests') == '0':
+        suite.set('tests', str(counts['tests']))
+        suite.set('skipped', str(counts['skipped']))
+    # Missing attributes (Ant omits errors) make junitparser recompute all
+    # counters, even when ignore_runs has already discarded the cases.
+    for attr in ('errors', 'failures'):
+        if attr not in suite.attrib:
+            suite.set(attr, str(counts[attr]))
+
+
 class DropTestCaseBuilder(etree.TreeBuilder):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self._stack = []
+        self._suite_counts = []
+        self._case_tags = set()
 
     def start(self, tag: Union[str, bytes], attrs: Dict[Union[str, bytes], Union[str, bytes]]) -> Element:
         self._stack.append(tag)
         if junitparser.TestCase._tag not in self._stack:
+            if tag == 'testsuite':
+                self._suite_counts.append(Counter() if 'aborted' in attrs else None)
             return super().start(tag, attrs)
+        if self._suite_counts and self._suite_counts[-1] is not None:
+            if self._stack[-2] == 'testcase':
+                self._case_tags.add(tag)
 
     def end(self, tag: Union[str, bytes]) -> Element:
         try:
             if junitparser.TestCase._tag not in self._stack:
-                return super().end(tag)
+                elem = super().end(tag)
+                if tag == 'testsuite':
+                    counts = self._suite_counts.pop()
+                    if counts is not None:
+                        set_ant_counts(elem, counts)
+                        if 'time' not in elem.attrib:
+                            elem.set('time', '0')
+                return elem
+            if tag == 'testcase' and self._suite_counts and self._suite_counts[-1] is not None:
+                count_ant_case(self._suite_counts[-1], self._case_tags)
+                self._case_tags.clear()
         finally:
             if self._stack:
                 self._stack.pop()
@@ -160,10 +200,18 @@ def parse_junit_xml_file(path: str, large_files: bool, drop_testcases: bool) -> 
         builder = DropTestCaseBuilder()
         parser = etree.XMLParser(target=builder, encoding='utf-8', huge_tree=large_files)
         return etree.parse(path, parser=parser)
-    elif large_files:
-        parser = etree.XMLParser(huge_tree=True)
-        return etree.parse(path, parser=parser)
-    return etree.parse(path)
+
+    parser = etree.XMLParser(huge_tree=True) if large_files else None
+    tree = etree.parse(path, parser=parser)
+    for suite in tree.iter('testsuite'):
+        if 'aborted' in suite.attrib:
+            counts = Counter()
+            for case in suite.iterfind('testcase'):
+                for aborted in case.iterfind('aborted'):
+                    aborted.tag = 'skipped'
+                count_ant_case(counts, {child.tag for child in case})
+            set_ant_counts(suite, counts)
+    return tree
 
 
 def parse_junit_xml_files(files: Iterable[str], large_files: bool, drop_testcases: bool,
