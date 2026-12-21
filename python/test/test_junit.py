@@ -321,6 +321,39 @@ class TestJunit(unittest.TestCase, JUnitXmlParseTest):
         self.assertEqual("skipped", junit.cases[2].result)
         self.assertEqual("success", junit.cases[3].result)
 
+    def test_ant_junitlauncher_aborted(self):
+        xml = """<testsuites>
+            <testsuite name="CartTest" tests="2" failures="0" skipped="1" aborted="1" time="1.5">
+                <testcase name="subtotal" />
+                <testcase name="checkout">
+                    <aborted message="Assumption failed" type="org.opentest4j.TestAbortedException">trace</aborted>
+                </testcase>
+                <testcase name="refund"><skipped /></testcase>
+            </testsuite>
+            <testsuite name="NestedTest" tests="1" failures="0" skipped="0" aborted="1" time="0.1">
+                <!-- An aborted container has no testcase of its own. -->
+                <testcase name="other" />
+            </testsuite>
+        </testsuites>"""
+        with tempfile.TemporaryDirectory() as directory:
+            path = pathlib.Path(directory) / 'TEST-CartTest.xml'
+            path.write_text(xml, encoding='utf-8')
+            for drop_testcases in [False, True]:
+                with self.subTest(drop_testcases=drop_testcases):
+                    trees = parse_junit_xml_files([str(path)], False, drop_testcases)
+                    parsed = process_junit_xml_elems(trees, add_suite_details=True)
+                    if drop_testcases:
+                        self.assertEqual([], parsed.cases)
+                    else:
+                        self.assertEqual(['success', 'skipped', 'skipped', 'success'],
+                                         [case.result for case in parsed.cases])
+                        self.assertEqual('Assumption failed', parsed.cases[1].message)
+                        self.assertEqual('trace', parsed.cases[1].content)
+                    stats = get_stats(get_test_results(parsed.with_commit('sha'), False))
+                    self.assertEqual((4, 2, 2), (stats.tests, stats.tests_skip, stats.tests_succ))
+                    self.assertEqual((4, 2, 2), (stats.runs, stats.runs_skip, stats.runs_succ))
+                    self.assertEqual([(3, 2), (1, 0)], [(s.tests, s.skipped) for s in parsed.suite_details])
+
     def test_process_parse_junit_xml_files_with_time_factor(self):
         result_file = str(test_files_path / 'scalatest' / 'TEST-uk.co.gresearch.spark.diff.DiffOptionsSuite.xml')
         for time_factor in [1.0, 10.0, 60.0, 0.1, 0.001]:
