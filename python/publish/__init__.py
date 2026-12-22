@@ -434,7 +434,11 @@ def get_short_summary(stats: UnitTestRunResults) -> str:
     if tests is None or tests == 0 or duration is None:
         return get_test_summary()
 
-    return f'{get_test_summary()} in {as_stat_duration(duration)}'
+    return f'{get_test_summary()} in {as_stat_duration(duration)}{duration_source_suffix(stats)}'
+
+
+def duration_source_suffix(stats: UnitTestRunResultsOrDeltaResults) -> str:
+    return ' (testcase total)' if stats.duration_source == 'testcase' else ''
 
 
 def get_link_and_tooltip_label_md(label: str, tooltip: str) -> str:
@@ -619,7 +623,7 @@ def get_long_summary_with_runs_md(stats: UnitTestRunResultsOrDeltaResults,
         files=as_stat_number(stats.files, files_digits, files_delta_digits, 'files '),
         errors='{} '.format(as_stat_number(errors, success_digits, 0, 'errors ')) if errors > 0 else '',
         suites=as_stat_number(stats.suites, success_digits if errors == 0 else skip_digits, 0, 'suites '),
-        duration=as_stat_duration(stats.duration, duration_label_md)
+        duration=as_stat_duration(stats.duration, duration_label_md) + duration_source_suffix(stats)
     )
 
     tests_error_part = ' {tests_error}'.format(
@@ -688,7 +692,7 @@ def get_long_summary_without_runs_md(stats: UnitTestRunResultsOrDeltaResults,
     skips = as_stat_number(stats.tests_skip, passs_digits, passs_delta_digits, skipped_tests_label_md)
     fails = as_stat_number(stats.tests_fail, passs_digits, passs_delta_digits, failed_tests_label_md)
 
-    duration = as_stat_duration(stats.duration, duration_label_md)
+    duration = as_stat_duration(stats.duration, duration_label_md) + duration_source_suffix(stats)
     errors = sep + as_stat_number(stats.tests_error, label=test_errors_label_md) if get_magnitude(stats.tests_error) else ''
 
     details_line = get_details_line_md(stats, details_url)

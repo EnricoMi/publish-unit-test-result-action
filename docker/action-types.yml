@@ -81,6 +81,12 @@ inputs:
       - seconds
       - milliseconds
 
+  duration_source:
+    type: enum
+    allowed-values:
+      - suite
+      - testcase
+
   test_file_prefix:
     type: string
 
