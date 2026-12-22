@@ -339,6 +339,7 @@ The list of most notable options:
 |Option|Default Value|Description|
 |:-----|:-----:|:----------|
 |`time_unit`|`seconds`|Time values in the test result files have this unit. Supports `seconds` and `milliseconds`.|
+|`duration_source`|`suite`|Report the sum of the test suite timings (`suite`), or the sum of available nonnegative testcase timings (`testcase`). Testcase totals count repeated runs and are not wall-clock time; if no testcases supply a valid duration the report shows no duration. `testcase` cannot be used with `ignore_runs`. Duration changes are shown only when both results use the same source.|
 |`test_file_prefix`|`none`|Paths in the test result files should be relative to the git repository for annotations to work best. This prefix is added to (if starting with "+"), or remove from (if starting with "-") test file paths. Examples: "+src/" or "-/opt/actions-runner".|
 |`check_run`|`true`|Set to `true`, the results are published as a check run, but it may not be associated with the workflow that ran this action.|
 |`job_summary`|`true`|Set to `true`, the results are published as part of the [job summary page](https://github.blog/2022-05-09-supercharging-github-actions-with-job-summaries/) of the workflow run.|

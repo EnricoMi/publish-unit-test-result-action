@@ -256,7 +256,7 @@ def main(settings: Settings, gha: GithubAction) -> None:
     results = get_test_results(parsed, settings.dedup_classes_by_file_name)
 
     # turn them into stats
-    stats = get_stats(results)
+    stats = get_stats(results, duration_source=settings.duration_source)
 
     # derive check run conclusion from files
     conclusion = get_conclusion(parsed, fail_on_failures=settings.fail_on_failures, fail_on_errors=settings.fail_on_errors)
@@ -442,6 +442,10 @@ def get_settings(options: dict, gha: GithubAction) -> Settings:
     annotations = get_annotations_config(options, event)
     suite_logs_mode = get_var('REPORT_SUITE_LOGS', options) or default_report_suite_logs
     ignore_runs = get_bool_var('IGNORE_RUNS', options, default=False)
+    duration_source = get_var('DURATION_SOURCE', options) or 'suite'
+    check_var(duration_source, 'DURATION_SOURCE', 'Duration source', ['suite', 'testcase'])
+    check_var_condition(duration_source != 'testcase' or not ignore_runs,
+                        'DURATION_SOURCE testcase cannot be used with IGNORE_RUNS=true')
 
     fail_on = get_var('FAIL_ON', options) or 'test failures'
     check_var(fail_on, 'FAIL_ON', 'Check fail mode', fail_on_modes)
@@ -484,6 +488,7 @@ def get_settings(options: dict, gha: GithubAction) -> Settings:
         xunit_files_glob=get_var('XUNIT_FILES', options),
         trx_files_glob=get_var('TRX_FILES', options),
         time_factor=time_factor,
+        duration_source=duration_source,
         test_file_prefix=get_var('TEST_FILE_PREFIX', options) or None,
         check_name=check_name,
         comment_title=get_var('COMMENT_TITLE', options) or check_name,

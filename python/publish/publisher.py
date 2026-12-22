@@ -77,6 +77,7 @@ class Settings:
     seconds_between_github_writes: float
     secondary_rate_limit_wait_seconds: float
     search_pull_requests: bool
+    duration_source: str = 'suite'
 
 
 @dataclasses.dataclass(frozen=True)

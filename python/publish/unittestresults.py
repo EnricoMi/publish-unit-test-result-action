@@ -1,4 +1,5 @@
 import dataclasses
+import math
 from collections import defaultdict
 from copy import deepcopy
 from dataclasses import dataclass
@@ -180,7 +181,7 @@ class UnitTestRunResults:
     files: int
     errors: List[ParseError]
     suites: int
-    duration: int
+    duration: Optional[int]
 
     suite_details: Optional[List[UnitTestSuite]]
 
@@ -197,6 +198,8 @@ class UnitTestRunResults:
     runs_error: int
 
     commit: str
+    # The absence of this field in a legacy digest means suite duration.
+    duration_source: Optional[str] = None
 
     @property
     def is_delta(self) -> bool:
@@ -244,6 +247,7 @@ class UnitTestRunResults:
             errors=errors,
             suites=self.suites,
             duration=self.duration,
+            duration_source=self.duration_source,
 
             suite_details=self.suite_details,
 
@@ -283,6 +287,7 @@ class UnitTestRunResults:
             errors=values.get('errors', []),
             suites=values.get('suites'),
             duration=values.get('duration'),
+            duration_source=values.get('duration_source'),
 
             suite_details=None,
 
@@ -310,7 +315,7 @@ class UnitTestRunDeltaResults:
     files: Numeric
     errors: List[ParseError]
     suites: Numeric
-    duration: Numeric
+    duration: Optional[Numeric]
 
     suite_details: Optional[List[UnitTestSuite]]
 
@@ -330,6 +335,7 @@ class UnitTestRunDeltaResults:
 
     reference_type: str
     reference_commit: str
+    duration_source: Optional[str] = None
 
     @property
     def is_delta(self) -> bool:
@@ -369,13 +375,13 @@ class UnitTestRunDeltaResults:
         def v(value: Numeric) -> int:
             return value['number']
 
-        def d(value: Numeric) -> int:
-            return value['duration']
+        def d(value: Optional[Numeric]) -> Optional[int]:
+            return value['duration'] if value is not None else None
 
         return UnitTestRunResults(files=v(self.files), errors=self.errors, suites=v(self.suites), duration=d(self.duration), suite_details=None,
                                   tests=v(self.tests), tests_succ=v(self.tests_succ), tests_skip=v(self.tests_skip), tests_fail=v(self.tests_fail), tests_error=v(self.tests_error),
                                   runs=v(self.runs), runs_succ=v(self.runs_succ), runs_skip=v(self.runs_skip), runs_fail=v(self.runs_fail), runs_error=v(self.runs_error),
-                                  commit=self.commit)
+                                  commit=self.commit, duration_source=self.duration_source)
 
     def without_exceptions(self) -> 'UnitTestRunDeltaResults':
         return dataclasses.replace(self, errors=[error.without_exception() for error in self.errors])
@@ -452,16 +458,29 @@ def get_test_results(parsed_results: ParsedUnitTestResultsWithCommit,
     )
 
 
-def get_stats(test_results: UnitTestResults) -> UnitTestRunResults:
+def get_stats(test_results: UnitTestResults, *, duration_source: str = 'suite') -> UnitTestRunResults:
     """Provides stats for the given test results."""
     tests_succ = test_results.tests - test_results.tests_skipped - test_results.tests_failures - test_results.tests_errors
     runs_succ = test_results.suite_tests - test_results.suite_skipped - test_results.suite_failures - test_results.suite_errors
+
+    duration: Optional[int] = test_results.suite_time
+    if duration_source == 'testcase':
+        # Without a reported time there is no measurement (not a zero-second run).
+        # Count every reported execution, not just distinct test names.
+        times = (case.time
+                 for states in test_results.case_results.values()
+                 for cases in states.values()
+                 for case in cases)
+        valid_times = (time for time in times if time is not None and math.isfinite(time) and time >= 0)
+        first_time = next(valid_times, None)
+        duration = int(sum(valid_times, first_time)) if first_time is not None else None
 
     return UnitTestRunResults(
         files=test_results.files,
         errors=test_results.errors,
         suites=test_results.suites,
-        duration=test_results.suite_time,
+        duration=duration,
+        duration_source='testcase' if duration_source == 'testcase' else None,
 
         suite_details=test_results.suite_details,
 
@@ -497,11 +516,18 @@ def get_stats_delta(stats: UnitTestRunResults,
                     reference_stats: UnitTestRunResults,
                     reference_type: str) -> UnitTestRunDeltaResults:
     """Given two stats provides a stats with deltas."""
+    duration = None if stats.duration is None else {'duration': stats.duration}
+    # A check from before the option was enabled measures a different quantity.
+    if stats.duration is not None and reference_stats.duration is not None and \
+            (stats.duration_source or 'suite') == (reference_stats.duration_source or 'suite'):
+        duration = get_diff_value(stats.duration, reference_stats.duration, 'duration')
+
     return UnitTestRunDeltaResults(
         files=get_diff_value(stats.files, reference_stats.files),
         errors=stats.errors,
         suites=get_diff_value(stats.suites, reference_stats.suites),
-        duration=get_diff_value(stats.duration, reference_stats.duration, 'duration'),
+        duration=duration,
+        duration_source=stats.duration_source,
 
         suite_details=stats.suite_details,
 
