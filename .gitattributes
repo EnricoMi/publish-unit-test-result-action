@@ -1,0 +1,22 @@
+# Normalize line endings; keep shell scripts LF
+* text=auto
+*.sh text eol=lf
+*.png binary
+*.svg text
+# Test fixtures must stay byte-for-byte as committed (some use CRLF)
+python/test/files/** -text
+
+# Language stats: ignore vendored test data
+python/test/files/** linguist-vendored
+*.md linguist-documentation
+
+# Exclude non-runtime files from `git archive` / tarball downloads
+/python/test export-ignore
+/misc export-ignore
+/.github export-ignore
+/.gitattributes export-ignore
+/.gitignore export-ignore
+/tox.ini export-ignore
+/pytest.ini export-ignore
+/RELEASING.md export-ignore
+action-types.yml export-ignore
