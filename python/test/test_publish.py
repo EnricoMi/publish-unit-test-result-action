@@ -494,6 +494,8 @@ class PublishTest(unittest.TestCase):
 
         self.assertEqual(as_stat_duration(d(3754), label), '1h 2m 34s time')
         self.assertEqual(as_stat_duration(d(3754, 0), label), '1h 2m 34s time ±0s')
+        self.assertEqual(as_stat_duration(d(3754, 1), label), '1h 2m 34s time +1s')
+        self.assertEqual(as_stat_duration(d(3754, -1), label), '1h 2m 34s time -1s')
         self.assertEqual(as_stat_duration(d(3754, 1234), label), '1h 2m 34s time + 20m 34s')
         self.assertEqual(as_stat_duration(d(3754, -123), label), '1h 2m 34s time - 2m 3s')
         self.assertEqual(as_stat_duration(d(3754, -94354), label), '1h 2m 34s time - 1d 2h 12m 34s')

@@ -364,7 +364,7 @@ def as_stat_duration(duration: Optional[Union[float, int, Numeric]], label=None)
     elif isinstance(duration, dict):
         delta = duration.get('delta')
         duration = duration.get('duration')
-        sign = '' if delta is None else '±' if delta == 0 else '+' if delta > 1 else '-'
+        sign = '' if delta is None else '±' if delta == 0 else '+' if delta > 0 else '-'
         if delta and abs(delta) >= 60:
             sign += ' '
         return as_stat_duration(duration, label) + (f' {sign}{as_stat_duration(delta)}' if delta is not None else '')
