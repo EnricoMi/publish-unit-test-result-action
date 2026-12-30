@@ -64,6 +64,7 @@ def parse_dart_json_file(path: str) -> JUnitTree:
                 tests[id]['stackTrace'] = event.get('stackTrace')
                 tests[id]['isFailure'] = event.get('isFailure')
             elif type == 'print' and 'testID' in event and event.get('messageType') == 'skip':
+                id = event['testID']
                 tests[id]['reason'] = event.get('message')
             elif type == 'done':
                 suite_time = event.get('time')

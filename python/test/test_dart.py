@@ -62,6 +62,27 @@ class TestDartJson(unittest.TestCase, JUnitXmlParseTest):
             os.rename(filepath, os.path.join(path, 'file.xml'))
             self.assertFalse(is_dart_json(os.path.join(path, 'file.xml')))
 
+    def test_skip_reason_of_interleaved_tests(self):
+        events = [
+            {"protocolVersion": "0.1.1", "type": "start", "time": 0},
+            {"suite": {"id": 0, "path": "a_test.dart"}, "type": "suite", "time": 0},
+            {"suite": {"id": 1, "path": "b_test.dart"}, "type": "suite", "time": 0},
+            {"test": {"id": 2, "name": "with reason", "suiteID": 0}, "type": "testStart", "time": 1},
+            {"test": {"id": 3, "name": "without reason", "suiteID": 1}, "type": "testStart", "time": 1},
+            {"testID": 2, "messageType": "skip", "message": "Skip: some reason", "type": "print", "time": 2},
+            {"testID": 2, "result": "success", "skipped": True, "hidden": False, "type": "testDone", "time": 3},
+            {"testID": 3, "result": "success", "skipped": True, "hidden": False, "type": "testDone", "time": 3},
+            {"success": True, "type": "done", "time": 4},
+        ]
+        with tempfile.TemporaryDirectory() as path:
+            filepath = os.path.join(path, 'file.json')
+            with open(filepath, mode='wt') as w:
+                w.write('\n'.join(json.dumps(event) for event in events))
+            root = parse_dart_json_file(filepath).getroot()
+
+        reasons = {case.get('name'): case.find('skipped').get('message') for case in root.iter('testcase')}
+        self.assertEqual({'with reason': 'Skip: some reason', 'without reason': None}, reasons)
+
 
 if __name__ == "__main__":
     TestDartJson.update_expectations()
